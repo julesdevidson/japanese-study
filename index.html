@@ -16,7 +16,7 @@
 <div class="actions"><button data-rating="again">Again</button><button data-rating="hard">Hard</button><button data-rating="ok">OK</button><button data-rating="good">Good</button></div>
 <p>Again · 1 minute<br>Hard · 2 days<br>OK · 7 days<br>Good · 14 days, then 30 days. Three consecutive Goods retire the card.</p></div></section>
 <section id="done" hidden><h2>No cards due</h2><p id="next"></p></section>
-<div class="actions"><button id="refresh">Refresh deck</button><button id="logout">Sign out</button></div>
+<div class="actions"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div>
 <details><summary>Words and due dates</summary><ul id="dates"></ul></details>
 </div></main>
 <script>
@@ -44,14 +44,18 @@ async function request(path,{key,token,method="GET",body}={}){
  if(!response.ok)throw Error(response.status===401?"Sign-in was rejected or expired. Check your credentials or sign in again.":"Supabase returned HTTP "+response.status+".");
  return response.json();
 }
-async function load(){
+async function fetchDeck(){
  const [newCards,newProgress]=await Promise.all([
   request("/rest/v1/cards?select=card_id,word,reading,meaning,exercise_reference,kanji_hint&order=card_id",connection),
   request("/rest/v1/review_progress?select=card_id,interval_days,due_at,good_streak,mastered_at",connection)
  ]);
  const byCard=new Map(newProgress.map(row=>[row.card_id,row]));
  if(newCards.length!==newProgress.length||newCards.some(card=>!byCard.has(card.card_id)))throw Error("Some cards and review records did not match.");
- cards=newCards;progress=newProgress;render();
+ return {cards:newCards,progress:newProgress};
+}
+async function load(){
+ const latest=await fetchDeck();
+ cards=latest.cards;progress=latest.progress;render();
 }
 function render(){
  clearTimeout(timer);
@@ -80,11 +84,11 @@ function render(){
 async function run(action){
  if(busy)return;
  busy=true;
- for(const button of [...buttons,byId("refresh"),byId("logout"),login.querySelector("button")])button.disabled=true;
+ for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),login.querySelector("button")])button.disabled=true;
  try{await action();}catch(error){notice(error.message);}
  finally{
   busy=false;
-  for(const button of [...buttons,byId("refresh"),byId("logout"),login.querySelector("button")])button.disabled=false;
+  for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),login.querySelector("button")])button.disabled=false;
  }
 }
 login.onsubmit=event=>{
@@ -120,6 +124,20 @@ buttons.forEach(button=>button.onclick=()=>{
  });
 });
 byId("refresh").onclick=()=>run(async()=>{await load();notice("Latest review dates loaded.");});
+function backupFrom(deck,now){
+ return {version:1,exported_at:now.toISOString(),cards:deck.cards,review_progress:deck.progress};
+}
+byId("backup").onclick=()=>run(async()=>{
+ notice("Fetching latest review dates…");
+ const deck=await fetchDeck();
+ const now=new Date();
+ const filename="kumon-hosted-backup-"+now.toISOString().replace(/[:.]/g,"-")+".json";
+ const url=URL.createObjectURL(new Blob([JSON.stringify(backupFrom(deck,now),null,2)],{type:"application/json"}));
+ const link=document.createElement("a");
+ link.href=url;link.download=filename;link.click();
+ setTimeout(()=>URL.revokeObjectURL(url),1000);
+ notice("Backup downloaded with "+deck.cards.length+" cards and "+deck.progress.length+" review records.");
+});
 byId("logout").onclick=()=>{
  clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
  byId("dates").replaceChildren();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
