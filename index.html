@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kumon Review</title>
-<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input,select{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
+<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input,select,textarea{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
 <main><header><h1>Kumon Review</h1><p>Review your vocabulary across devices</p></header>
 <form id="login" autocomplete="off">
 <label>Quiz email<input name="email" type="email" required></label>
@@ -29,6 +29,14 @@
 <button id="save-card">Add word</button>
 <p id="card-status" role="status"></p>
 </form></details>
+<details><summary>Paste cards</summary>
+<form id="batch-form">
+<p>Paste one card per line with tabs between the word, hiragana, English meaning, exercise reference, and optional kanji note. You can paste directly from spreadsheet cells.</p>
+<label>Cards to add<textarea id="batch-text" rows="6" spellcheck="false" required></textarea></label>
+<div class="actions"><button type="submit" id="batch-preview">Preview cards</button><button type="button" id="batch-add" disabled>Add cards</button></div>
+<p id="batch-status" role="status"></p>
+<ul id="batch-list"></ul>
+</form></details>
 </div></main>
 <script>
 "use strict";
@@ -39,6 +47,7 @@ const cardForm=byId("card-form");
 const cardPicker=byId("card-picker");
 const cardFields=["word","reading","meaning","exercise_reference","kanji_hint"];
 let editingCard;
+let batchCards=[];
 const cardStatus=message=>{byId("card-status").textContent=message;};
 const buttons=[...document.querySelectorAll("[data-rating]")];
 const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",dateStyle:"medium",timeStyle:"medium"});
@@ -105,6 +114,7 @@ async function run(action,onError=error=>notice(error.message)){
  finally{
   busy=false;
   for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),byId("save-card"),login.querySelector("button")])button.disabled=false;
+  byId("batch-add").disabled=batchCards.length===0;
  }
 }
 login.onsubmit=event=>{
@@ -189,8 +199,81 @@ cardForm.onsubmit=event=>{
   }
  },error=>cardStatus(error.message));
 };
+const batchText=byId("batch-text");
+const batchStatus=message=>{byId("batch-status").textContent=message;};
+function parseBatch(input,existing){
+ const seen=new Set(existing.map(card=>card.word.normalize("NFC")));
+ const preview=[];
+ input.split(/\r?\n/).forEach((line,index)=>{
+  if(!line.trim())return;
+  const fields=line.split("\t").map(value=>value.trim());
+  const [word,reading,meaning,exercise_reference="",kanji_hint=""]=fields;
+  if(index===0&&word.toLowerCase()==="word"&&reading?.toLowerCase()==="hiragana")return;
+  let issue="";
+  if(fields.length<3||fields.length>5||!word||!reading||!meaning)
+   issue="use 3–5 tab-separated fields, with word, reading, and meaning required";
+  else if(seen.has(word.normalize("NFC")))issue="already in the deck or repeated in this batch";
+  else seen.add(word.normalize("NFC"));
+  preview.push({line:index+1,issue,word,reading,meaning,exercise_reference,kanji_hint});
+ });
+ return preview;
+}
+function clearBatch(){
+ batchCards=[];
+ byId("batch-add").disabled=true;
+ byId("batch-list").replaceChildren();
+ batchStatus("");
+}
+batchText.oninput=clearBatch;
+byId("batch-form").onsubmit=event=>{
+ event.preventDefault();
+ clearBatch();
+ const preview=parseBatch(batchText.value,cards);
+ const list=preview.map(card=>{
+  const item=document.createElement("li");
+  item.textContent=card.issue?"Line "+card.line+": "+card.issue:[card.word,card.reading,card.meaning,card.exercise_reference,card.kanji_hint].filter(Boolean).join(" · ");
+  return item;
+ });
+ byId("batch-list").replaceChildren(...list);
+ const problems=preview.filter(card=>card.issue).length;
+ if(!problems)batchCards=preview;
+ byId("batch-add").disabled=batchCards.length===0;
+ batchStatus(problems?problems+" lines need attention. Edit the text and preview again.":preview.length+" cards ready to add.");
+};
+byId("batch-add").onclick=()=>{
+ if(!batchCards.length)return;
+ run(async()=>{
+  const pending=[...batchCards];
+  batchCards=[];
+  const latest=await fetchDeck();
+  const existing=new Set(latest.cards.map(card=>card.word.normalize("NFC")));
+  let inserted=0,skipped=0;
+  while(pending.length){
+   const card=pending[0];
+   if(existing.has(card.word.normalize("NFC"))){
+    skipped++;pending.shift();continue;
+   }
+   try{
+    const params=Object.fromEntries(cardFields.map(field=>["p_"+field,card[field]]));
+    const id=await request("/rest/v1/rpc/add_quiz_card",{...connection,method:"POST",body:params});
+    if(!Number.isInteger(id))throw Error("Unconfirmed save");
+    inserted++;pending.shift();
+   }catch{
+    batchText.value=pending.map(card=>cardFields.map(field=>card[field]).join("\t")).join("\n");
+    clearBatch();
+    batchStatus(inserted+" saved, "+skipped+" already present. Refresh the deck and preview the remaining lines before retrying.");
+    return;
+   }
+  }
+  batchText.value="";
+  clearBatch();
+  batchStatus(inserted+" cards saved and due now. "+skipped+" already present.");
+  try{await load();}
+  catch{batchStatus(inserted+" cards were saved. Click Refresh deck to see them.");}
+ },error=>batchStatus(error.message+" Preview again before retrying."));
+};
 byId("logout").onclick=()=>{
  clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
- byId("dates").replaceChildren();updatePicker();populateCard();cardStatus("");byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
+ byId("dates").replaceChildren();updatePicker();populateCard();cardStatus("");batchText.value="";clearBatch();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
 };
 </script>
