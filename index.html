@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kumon Review</title>
-<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
+<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input,select{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
 <main><header><h1>Kumon Review</h1><p>Review your vocabulary across devices</p></header>
 <form id="login" autocomplete="off">
 <label>Quiz email<input name="email" type="email" required></label>
@@ -18,12 +18,28 @@
 <section id="done" hidden><h2>No cards due</h2><p id="next"></p></section>
 <div class="actions"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div>
 <details><summary>Words and due dates</summary><ul id="dates"></ul></details>
+<details id="manage"><summary>Add or edit a word</summary>
+<form id="card-form">
+<label>Choose a card<select id="card-picker"><option value="">Add a new word</option></select></label>
+<label>Word or expression<input name="word" lang="ja" required></label>
+<label>Hiragana reading<input name="reading" lang="ja" required></label>
+<label>English meaning<input name="meaning" required></label>
+<label>Exercise reference<input name="exercise_reference"></label>
+<label>Kanji note<input name="kanji_hint"></label>
+<button id="save-card">Add word</button>
+<p id="card-status" role="status"></p>
+</form></details>
 </div></main>
 <script>
 "use strict";
 const base="https://loaycmaluzybwrxzohqr.supabase.co";
 const byId=id=>document.getElementById(id);
 const login=byId("login");
+const cardForm=byId("card-form");
+const cardPicker=byId("card-picker");
+const cardFields=["word","reading","meaning","exercise_reference","kanji_hint"];
+let editingCard;
+const cardStatus=message=>{byId("card-status").textContent=message;};
 const buttons=[...document.querySelectorAll("[data-rating]")];
 const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",dateStyle:"medium",timeStyle:"medium"});
 const day=86400000;
@@ -55,7 +71,7 @@ async function fetchDeck(){
 }
 async function load(){
  const latest=await fetchDeck();
- cards=latest.cards;progress=latest.progress;render();
+ cards=latest.cards;progress=latest.progress;render();updatePicker();
 }
 function render(){
  clearTimeout(timer);
@@ -81,14 +97,14 @@ function render(){
   item.textContent=card.word+" · "+(row.mastered_at?"Retired":time(row.due_at));return item;
  }));
 }
-async function run(action){
+async function run(action,onError=error=>notice(error.message)){
  if(busy)return;
  busy=true;
- for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),login.querySelector("button")])button.disabled=true;
- try{await action();}catch(error){notice(error.message);}
+ for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),byId("save-card"),login.querySelector("button")])button.disabled=true;
+ try{await action();}catch(error){onError(error);}
  finally{
   busy=false;
-  for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),login.querySelector("button")])button.disabled=false;
+  for(const button of [...buttons,byId("refresh"),byId("backup"),byId("logout"),byId("save-card"),login.querySelector("button")])button.disabled=false;
  }
 }
 login.onsubmit=event=>{
@@ -138,8 +154,43 @@ byId("backup").onclick=()=>run(async()=>{
  setTimeout(()=>URL.revokeObjectURL(url),1000);
  notice("Backup downloaded with "+deck.cards.length+" cards and "+deck.progress.length+" review records.");
 });
+function updatePicker(){
+ const selection=cardPicker.value;
+ const first=new Option("Add a new word","");
+ const options=cards.map(card=>new Option(card.word+(card.exercise_reference?" · "+card.exercise_reference:""),String(card.card_id)));
+ cardPicker.replaceChildren(first,...options);
+ if(cards.some(card=>String(card.card_id)===selection))cardPicker.value=selection;
+}
+function populateCard(){
+ editingCard=cards.find(card=>String(card.card_id)===cardPicker.value);
+ for(const field of cardFields)cardForm.elements[field].value=editingCard?.[field]??"";
+ byId("save-card").textContent=editingCard?"Save changes":"Add word";
+}
+cardPicker.onchange=()=>{populateCard();cardStatus("");};
+cardForm.onsubmit=event=>{
+ event.preventDefault();
+ const fields=Object.fromEntries(cardFields.map(field=>[field,cardForm.elements[field].value.trim()]));
+ if(!fields.word||!fields.reading||!fields.meaning){cardStatus("Enter a word, reading, and meaning.");return;}
+ run(async()=>{
+  if(editingCard){
+   const filters=new URLSearchParams({card_id:"eq."+editingCard.card_id});
+   for(const field of cardFields)filters.set(field,"eq."+editingCard[field]);
+   const updated=await request("/rest/v1/cards?"+filters,{...connection,method:"PATCH",body:fields});
+   if(updated.length!==1){
+    await load();populateCard();cardStatus("This card was changed elsewhere. Check the latest wording and try again.");return;
+   }
+   await load();populateCard();cardStatus("Card updated. Its review schedule stayed the same.");
+  }else{
+   if(cards.some(card=>card.word===fields.word)){cardStatus("That word is already in the deck. Choose it above to edit it.");return;}
+   const params=Object.fromEntries(cardFields.map(field=>["p_"+field,fields[field]]));
+   const id=await request("/rest/v1/rpc/add_quiz_card",{...connection,method:"POST",body:params});
+   if(!Number.isInteger(id))throw Error("The database did not return a card ID. Refresh the deck before trying again.");
+   await load();cardPicker.value=String(id);populateCard();cardStatus("Word added and due now.");
+  }
+ },error=>cardStatus(error.message));
+};
 byId("logout").onclick=()=>{
  clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
- byId("dates").replaceChildren();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
+ byId("dates").replaceChildren();updatePicker();populateCard();cardStatus("");byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
 };
 </script>
