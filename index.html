@@ -31,9 +31,9 @@
 </form></details>
 <details><summary>Paste cards</summary>
 <form id="batch-form">
-<p>Paste one card per line with tabs between the word, hiragana, English meaning, exercise reference, and optional kanji note. You can paste directly from spreadsheet cells.</p>
+<p>Paste one card per line with tabs between the word, hiragana, English meaning, exercise reference, and optional kanji note. For an existing card, use UPDATE, its current word, the new spelling if any, and any references to add. Separate each field with a tab.</p>
 <label>Cards to add<textarea id="batch-text" rows="6" spellcheck="false" required></textarea></label>
-<div class="actions"><button type="submit" id="batch-preview">Preview cards</button><button type="button" id="batch-add" disabled>Add cards</button></div>
+<div class="actions"><button type="submit" id="batch-preview">Preview cards</button><button type="button" id="batch-add" disabled>Apply batch</button></div>
 <p id="batch-status" role="status"></p>
 <ul id="batch-list"></ul>
 </form></details>
@@ -202,19 +202,44 @@ cardForm.onsubmit=event=>{
 const batchText=byId("batch-text");
 const batchStatus=message=>{byId("batch-status").textContent=message;};
 function parseBatch(input,existing){
- const seen=new Set(existing.map(card=>card.word.normalize("NFC")));
+ const byWord=new Map();
+ const seen=new Set();
+ const touched=new Set();
+ for(const card of existing){
+  const word=card.word.normalize("NFC");
+  byWord.set(word,[...(byWord.get(word)??[]),card]);
+  seen.add(word);
+ }
  const preview=[];
  input.split(/\r?\n/).forEach((line,index)=>{
   if(!line.trim())return;
   const fields=line.split("\t").map(value=>value.trim());
-  const [word,reading,meaning,exercise_reference="",kanji_hint=""]=fields;
-  if(index===0&&word.toLowerCase()==="word"&&reading?.toLowerCase()==="hiragana")return;
-  let issue="";
-  if(fields.length<3||fields.length>5||!word||!reading||!meaning)
-   issue="use 3–5 tab-separated fields, with word, reading, and meaning required";
-  else if(seen.has(word.normalize("NFC")))issue="already in the deck or repeated in this batch";
-  else seen.add(word.normalize("NFC"));
-  preview.push({line:index+1,issue,word,reading,meaning,exercise_reference,kanji_hint});
+  const [first,second,third,fourth="",fifth=""]=fields;
+  if(index===0&&first.toLowerCase()==="word"&&second?.toLowerCase()==="hiragana")return;
+  const item={line:index+1,raw:line,issue:""};
+  if(first==="UPDATE"){
+   const matches=byWord.get(second?.normalize("NFC"))??[];
+   const card=matches[0];
+   if(fields.length<3||fields.length>4||!second||(!third&&!fourth))
+    item.issue="use UPDATE, current word, new spelling (optional), and references to add (optional)";
+   else if(matches.length!==1)item.issue="the current word must match exactly one card";
+   else if(touched.has(card.card_id))item.issue="this card already has an update in the batch";
+   else if(third&&third.normalize("NFC")!==second.normalize("NFC")&&seen.has(third.normalize("NFC")))
+    item.issue="another card already uses the requested spelling";
+   else{
+    touched.add(card.card_id);
+    if(third)seen.add(third.normalize("NFC"));
+    const references=[...new Set([card.exercise_reference,fourth].flatMap(value=>value.split(";")).map(value=>value.trim()).filter(Boolean))];
+    Object.assign(item,{kind:"update",card,word:third||card.word,exercise_reference:references.join("; ")});
+   }
+  }else if(fields.length<3||fields.length>5||!first||!second||!third)
+   item.issue="use 3–5 tab-separated fields, with word, reading, and meaning required";
+  else if(seen.has(first.normalize("NFC")))item.issue="already in the deck or repeated in this batch";
+  else{
+   seen.add(first.normalize("NFC"));
+   Object.assign(item,{kind:"add",word:first,reading:second,meaning:third,exercise_reference:fourth,kanji_hint:fifth});
+  }
+  preview.push(item);
  });
  return preview;
 }
@@ -231,45 +256,56 @@ byId("batch-form").onsubmit=event=>{
  const preview=parseBatch(batchText.value,cards);
  const list=preview.map(card=>{
   const item=document.createElement("li");
-  item.textContent=card.issue?"Line "+card.line+": "+card.issue:[card.word,card.reading,card.meaning,card.exercise_reference,card.kanji_hint].filter(Boolean).join(" · ");
+  if(card.issue)item.textContent="Line "+card.line+": "+card.issue;
+  else if(card.kind==="update")item.textContent="Update "+card.card.word+(card.word!==card.card.word?" → "+card.word:"")+(card.exercise_reference?" · "+card.exercise_reference:"");
+  else item.textContent="Add "+[card.word,card.reading,card.meaning,card.exercise_reference,card.kanji_hint].filter(Boolean).join(" · ");
   return item;
  });
  byId("batch-list").replaceChildren(...list);
  const problems=preview.filter(card=>card.issue).length;
  if(!problems)batchCards=preview;
  byId("batch-add").disabled=batchCards.length===0;
- batchStatus(problems?problems+" lines need attention. Edit the text and preview again.":preview.length+" cards ready to add.");
+ batchStatus(problems?problems+" lines need attention. Edit the text and preview again.":preview.length+" changes ready to apply.");
 };
 byId("batch-add").onclick=()=>{
  if(!batchCards.length)return;
  run(async()=>{
-  const pending=[...batchCards];
+  const approved=batchCards;
   batchCards=[];
   const latest=await fetchDeck();
-  const existing=new Set(latest.cards.map(card=>card.word.normalize("NFC")));
-  let inserted=0,skipped=0;
+  const pending=parseBatch(batchText.value,latest.cards);
+  if(pending.some(item=>item.issue)||JSON.stringify(pending)!==JSON.stringify(approved)){
+   cards=latest.cards;progress=latest.progress;updatePicker();render();
+   clearBatch();batchStatus("The deck changed since the preview. Preview the batch again.");return;
+  }
+  let added=0,updated=0;
   while(pending.length){
    const card=pending[0];
-   if(existing.has(card.word.normalize("NFC"))){
-    skipped++;pending.shift();continue;
-   }
    try{
-    const params=Object.fromEntries(cardFields.map(field=>["p_"+field,card[field]]));
-    const id=await request("/rest/v1/rpc/add_quiz_card",{...connection,method:"POST",body:params});
-    if(!Number.isInteger(id))throw Error("Unconfirmed save");
-    inserted++;pending.shift();
+    if(card.kind==="update"){
+     const filters=new URLSearchParams({card_id:"eq."+card.card.card_id,word:"eq."+card.card.word,exercise_reference:"eq."+card.card.exercise_reference});
+     const saved=await request("/rest/v1/cards?"+filters,{...connection,method:"PATCH",body:{word:card.word,exercise_reference:card.exercise_reference}});
+     if(saved.length!==1)throw Error("The card changed");
+     updated++;
+    }else{
+     const params=Object.fromEntries(cardFields.map(field=>["p_"+field,card[field]]));
+     const id=await request("/rest/v1/rpc/add_quiz_card",{...connection,method:"POST",body:params});
+     if(!Number.isInteger(id))throw Error("Unconfirmed save");
+     added++;
+    }
+    pending.shift();
    }catch{
-    batchText.value=pending.map(card=>cardFields.map(field=>card[field]).join("\t")).join("\n");
+    batchText.value=pending.map(item=>item.raw).join("\n");
     clearBatch();
-    batchStatus(inserted+" saved, "+skipped+" already present. Refresh the deck and preview the remaining lines before retrying.");
+    batchStatus(added+" added, "+updated+" updated. Refresh the deck and preview the remaining lines before retrying.");
     return;
    }
   }
   batchText.value="";
   clearBatch();
-  batchStatus(inserted+" cards saved and due now. "+skipped+" already present.");
+  batchStatus(added+" added and due now. "+updated+" updated with their review schedules preserved.");
   try{await load();}
-  catch{batchStatus(inserted+" cards were saved. Click Refresh deck to see them.");}
+  catch{batchStatus(added+" added and "+updated+" updated. Click Refresh deck to see the changes.");}
  },error=>batchStatus(error.message+" Preview again before retrying."));
 };
 byId("logout").onclick=()=>{
