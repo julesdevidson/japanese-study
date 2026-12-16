@@ -1,11 +1,127 @@
-<!DOCTYPE html>
-<html>
-<head>
-    <title>Jules's Japanese Study App</title>
-</head>
-<body>
-    <h1>Japanese Study</h1>
-    <p>My first web application!</p>
-    <p>日本語の勉強</p>
-</body>
-</html>
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Kumon Review</title>
+<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
+<main><header><h1>Kumon Review</h1><p>Review your vocabulary across devices</p></header>
+<form id="login" autocomplete="off">
+<label>Quiz email<input name="email" type="email" required></label>
+<label>Quiz password<input name="password" type="password" required></label>
+<button>Sign in</button></form>
+<p id="notice" role="status"></p>
+<div id="workspace" hidden>
+<p id="counts"></p>
+<section id="quiz" hidden><div id="reference"></div><h2 id="word" class="word" lang="ja"></h2>
+<p>Recall the hiragana and English meaning.</p><button id="show">Show answer</button>
+<div id="answer" hidden><h2 id="reading" lang="ja"></h2><p id="meaning"></p><p id="hint"></p>
+<div class="actions"><button data-rating="again">Again</button><button data-rating="hard">Hard</button><button data-rating="ok">OK</button><button data-rating="good">Good</button></div>
+<p>Again · 1 minute<br>Hard · 2 days<br>OK · 7 days<br>Good · 14 days, then 30 days. Three consecutive Goods retire the card.</p></div></section>
+<section id="done" hidden><h2>No cards due</h2><p id="next"></p></section>
+<div class="actions"><button id="refresh">Refresh deck</button><button id="logout">Sign out</button></div>
+<details><summary>Words and due dates</summary><ul id="dates"></ul></details>
+</div></main>
+<script>
+"use strict";
+const base="https://loaycmaluzybwrxzohqr.supabase.co";
+const byId=id=>document.getElementById(id);
+const login=byId("login");
+const buttons=[...document.querySelectorAll("[data-rating]")];
+const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",dateStyle:"medium",timeStyle:"medium"});
+const day=86400000;
+let connection,cards=[],progress=[],current,timer;
+let busy=false;
+const notice=text=>{byId("notice").textContent=text;};
+const time=value=>formatter.format(new Date(value))+" JST";
+function schedule(row,rating,now){
+ const good_streak=rating==="good"?Math.min(3,row.good_streak+1):0;
+ const delay={again:60000,hard:2*day,ok:7*day,good:(good_streak===1?14:30)*day}[rating];
+ return {interval_days:rating==="again"?0:delay/day,due_at:new Date(good_streak===3?now:now+delay).toISOString(),good_streak,mastered_at:good_streak===3?new Date(now).toISOString():null};
+}
+async function request(path,{key,token,method="GET",body}={}){
+ const headers={apikey:key};
+ if(token)headers.Authorization="Bearer "+token;
+ if(body){headers["Content-Type"]="application/json";headers.Prefer="return=representation";}
+ const response=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error"});
+ if(!response.ok)throw Error(response.status===401?"Sign-in was rejected or expired. Check your credentials or sign in again.":"Supabase returned HTTP "+response.status+".");
+ return response.json();
+}
+async function load(){
+ const [newCards,newProgress]=await Promise.all([
+  request("/rest/v1/cards?select=card_id,word,reading,meaning,exercise_reference,kanji_hint&order=card_id",connection),
+  request("/rest/v1/review_progress?select=card_id,interval_days,due_at,good_streak,mastered_at",connection)
+ ]);
+ const byCard=new Map(newProgress.map(row=>[row.card_id,row]));
+ if(newCards.length!==newProgress.length||newCards.some(card=>!byCard.has(card.card_id)))throw Error("Some cards and review records did not match.");
+ cards=newCards;progress=newProgress;render();
+}
+function render(){
+ clearTimeout(timer);
+ const now=Date.now();
+ const active=progress.filter(row=>!row.mastered_at).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)||a.card_id-b.card_id);
+ const due=active.filter(row=>Date.parse(row.due_at)<=now);
+ current=due[0];
+ byId("counts").textContent=due.length+" due · "+cards.length+" cards · "+(progress.length-active.length)+" retired";
+ byId("done").hidden=!!current;
+ byId("quiz").hidden=!current;
+ byId("answer").hidden=true;
+ byId("show").hidden=false;
+ if(current){
+  const card=cards.find(item=>item.card_id===current.card_id);
+  for(const [id,value] of Object.entries({word:card.word,reference:card.exercise_reference,reading:card.reading,meaning:card.meaning,hint:card.kanji_hint}))byId(id).textContent=value;
+ }else{
+  byId("next").textContent=active.length?"Next review "+time(active[0].due_at):"All cards are retired.";
+  if(active.length)timer=setTimeout(render,Math.min(2147483647,Math.max(100,Date.parse(active[0].due_at)-now)));
+ }
+ const dates=new Map(progress.map(row=>[row.card_id,row]));
+ byId("dates").replaceChildren(...cards.map(card=>{
+  const item=document.createElement("li");const row=dates.get(card.card_id);
+  item.textContent=card.word+" · "+(row.mastered_at?"Retired":time(row.due_at));return item;
+ }));
+}
+async function run(action){
+ if(busy)return;
+ busy=true;
+ for(const button of [...buttons,byId("refresh"),byId("logout"),login.querySelector("button")])button.disabled=true;
+ try{await action();}catch(error){notice(error.message);}
+ finally{
+  busy=false;
+  for(const button of [...buttons,byId("refresh"),byId("logout"),login.querySelector("button")])button.disabled=false;
+ }
+}
+login.onsubmit=event=>{
+ event.preventDefault();
+ const key="sb_publishable_PdR3fF1JOechKSl0jPuK9w_P6WxDlN4";
+ const email=login.elements.email.value.trim();
+ const password=login.elements.password.value;
+ login.elements.password.value="";
+ if(!key.startsWith("sb_publishable_")){notice("Enter the Supabase publishable key.");return;}
+ run(async()=>{
+  notice("Signing in…");
+  const session=await request("/auth/v1/token?grant_type=password",{key,method:"POST",body:{email,password}});
+  if(!session.access_token)throw Error("Sign-in did not return a session.");
+  connection={key,token:session.access_token};
+  await load();
+  login.hidden=true;byId("workspace").hidden=false;
+  notice(cards.length+" cards and "+progress.length+" review records loaded.");
+ });
+};
+byId("show").onclick=()=>{
+ byId("show").hidden=true;byId("answer").hidden=false;buttons[0].focus();
+};
+buttons.forEach(button=>button.onclick=()=>{
+ if(!current||byId("answer").hidden)return;
+ run(async()=>{
+  const review=current;
+  const update=schedule(review,button.dataset.rating,Date.now());
+  const filters=new URLSearchParams({card_id:"eq."+review.card_id,due_at:"eq."+review.due_at,good_streak:"eq."+review.good_streak,mastered_at:"is.null"});
+  const saved=await request("/rest/v1/review_progress?"+filters,{...connection,method:"PATCH",body:update});
+  if(saved.length!==1){await load();notice("This card changed elsewhere. The latest schedule is loaded.");return;}
+  Object.assign(review,saved[0]);render();
+  notice("Review saved. "+(review.mastered_at?"Card retired.":"Next review "+time(review.due_at)+"."));
+ });
+});
+byId("refresh").onclick=()=>run(async()=>{await load();notice("Latest review dates loaded.");});
+byId("logout").onclick=()=>{
+ clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
+ byId("dates").replaceChildren();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
+};
+</script>
