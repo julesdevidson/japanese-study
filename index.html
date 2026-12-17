@@ -17,6 +17,11 @@
 <p>Again · 1 minute<br>Hard · 2 days<br>OK · 7 days<br>Good · 14 days, then 30 days. Three consecutive Goods retire the card.</p></div></section>
 <section id="done" hidden><h2>No cards due</h2><p id="next"></p></section>
 <div class="actions"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div>
+<details id="practice"><summary>Extra Study</summary>
+<p>Practice leaves review dates and ratings as they are.</p>
+<div class="actions"><button id="random">Random practice</button><button id="mastered">Mastered words</button></div>
+<p id="practice-status" role="status"></p><div id="practice-card" hidden><h2 class="word" id="practice-word" lang="ja"></h2><p id="practice-ref"></p><button id="practice-reveal">Show practice answer</button><div id="practice-answer" hidden><h3 id="practice-reading" lang="ja"></h3><p id="practice-meaning"></p><p id="practice-hint"></p></div><p><button id="practice-next">Next practice card</button></p></div>
+</details>
 <details><summary>Words and due dates</summary><ul id="dates"></ul></details>
 <details id="manage"><summary>Add or edit a word</summary>
 <form id="card-form">
@@ -234,7 +239,12 @@ function parseBatch(input,existing){
    }
   }else if(fields.length<3||fields.length>5||!first||!second||!third)
    item.issue="use 3–5 tab-separated fields, with word, reading, and meaning required";
-  else if(seen.has(first.normalize("NFC")))item.issue="already in the deck or repeated in this batch";
+  else if(seen.has(first.normalize("NFC"))){
+   item.issue="already in the deck or repeated in this batch";
+   item.duplicate=true;
+   const matches=byWord.get(first.normalize("NFC"))??[];
+   if(matches.length===1&&fourth)item.replacement=["UPDATE",matches[0].word,"",fourth].join("\t");
+  }
   else{
    seen.add(first.normalize("NFC"));
    Object.assign(item,{kind:"add",word:first,reading:second,meaning:third,exercise_reference:fourth,kanji_hint:fifth});
@@ -256,7 +266,23 @@ byId("batch-form").onsubmit=event=>{
  const preview=parseBatch(batchText.value,cards);
  const list=preview.map(card=>{
   const item=document.createElement("li");
-  if(card.issue)item.textContent="Line "+card.line+": "+card.issue;
+  if(card.issue){
+   item.textContent="Line "+card.line+" ("+card.raw.split("\t")[0]+"): "+card.issue+" ";
+   if(card.duplicate){
+    const actions=card.replacement?[["Add reference to existing card",card.replacement],["Skip this row",""]]:[["Skip this row",""]];
+    for(const [label,replacement] of actions){
+     const button=document.createElement("button");button.type="button";button.textContent=label;
+     button.onclick=()=>{
+      const lines=batchText.value.split(/\r?\n/);
+      lines.splice(card.line-1,1,...(replacement?[replacement]:[]));
+      batchText.value=lines.join("\n");
+      if(batchText.value.trim())byId("batch-form").requestSubmit();
+      else clearBatch();
+     };
+     item.append(" ",button);
+    }
+   }
+  }
   else if(card.kind==="update")item.textContent="Update "+card.card.word+(card.word!==card.card.word?" → "+card.word:"")+(card.exercise_reference?" · "+card.exercise_reference:"");
   else item.textContent="Add "+[card.word,card.reading,card.meaning,card.exercise_reference,card.kanji_hint].filter(Boolean).join(" · ");
   return item;
@@ -308,7 +334,26 @@ byId("batch-add").onclick=()=>{
   catch{batchStatus(added+" added and "+updated+" updated. Click Refresh deck to see the changes.");}
  },error=>batchStatus(error.message+" Preview again before retrying."));
 };
+let practiceMode, previousPractice;
+function practiceNext(){
+ const retired=new Set(progress.filter(row=>row.mastered_at).map(row=>row.card_id));
+ const eligible=cards.filter(card=>practiceMode==="random"||retired.has(card.card_id));
+ const others=eligible.filter(card=>card.card_id!==previousPractice);
+ const pool=others.length?others:eligible;
+ const card=pool[Math.floor(Math.random()*pool.length)];
+ byId("practice-card").hidden=!card;
+ byId("practice-status").textContent=card?(practiceMode==="random"?"Random practice":"Mastered words"):"No mastered cards yet.";
+ if(!card)return;
+ previousPractice=card.card_id;
+ for(const [id,value] of Object.entries({word:card.word,ref:card.exercise_reference,reading:card.reading,meaning:card.meaning,hint:card.kanji_hint}))byId("practice-"+id).textContent=value;
+ byId("practice-answer").hidden=true;
+ byId("practice-reveal").hidden=false;
+}
+for(const mode of ["random","mastered"])byId(mode).onclick=()=>{practiceMode=mode;previousPractice=undefined;practiceNext();};
+byId("practice-next").onclick=practiceNext;
+byId("practice-reveal").onclick=()=>{byId("practice-answer").hidden=false;byId("practice-reveal").hidden=true;};
 byId("logout").onclick=()=>{
+ byId("practice").open=false;byId("practice-card").hidden=true;byId("practice-status").textContent="";
  clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
  byId("dates").replaceChildren();updatePicker();populateCard();cardStatus("");batchText.value="";clearBatch();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
 };
