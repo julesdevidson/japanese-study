@@ -147,10 +147,21 @@ buttons.forEach(button=>button.onclick=()=>{
  run(async()=>{
   const review=current;
   const update=schedule(review,button.dataset.rating,Date.now());
-  const filters=new URLSearchParams({card_id:"eq."+review.card_id,due_at:"eq."+review.due_at,good_streak:"eq."+review.good_streak,mastered_at:"is.null"});
-  const saved=await request("/rest/v1/review_progress?"+filters,{...connection,method:"PATCH",body:update});
-  if(saved.length!==1){await load();notice("This card changed elsewhere. The latest schedule is loaded.");return;}
-  Object.assign(review,saved[0]);render();
+  const saved=await request("/rest/v1/rpc/save_scheduled_review",{
+   ...connection,method:"POST",body:{
+    p_card_id:review.card_id,
+    p_expected_due_at:review.due_at,
+    p_expected_good_streak:review.good_streak,
+    p_rating:button.dataset.rating,
+    p_interval_days:update.interval_days,
+    p_next_due_at:update.due_at,
+    p_good_streak:update.good_streak,
+    p_mastered_at:update.mastered_at
+   }
+  });
+  if(saved===null){await load();notice("This card changed elsewhere. The latest schedule is loaded.");return;}
+  if(saved.card_id!==review.card_id||!saved.due_at)throw Error("Save could not be confirmed. Refresh the deck before trying again.");
+  Object.assign(review,saved);render();
   notice("Review saved. "+(review.mastered_at?"Card retired.":"Next review "+time(review.due_at)+"."));
  });
 });
