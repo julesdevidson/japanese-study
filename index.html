@@ -19,8 +19,8 @@
 <div class="actions"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div>
 <details id="practice"><summary>Extra Study</summary>
 <p>Practice leaves review dates and ratings as they are.</p>
-<div class="actions"><button id="random">Random practice</button><button id="mastered">Mastered words</button></div>
-<p id="practice-status" role="status"></p><div id="practice-card" hidden><h2 class="word" id="practice-word" lang="ja"></h2><p id="practice-ref"></p><button id="practice-reveal">Show practice answer</button><div id="practice-answer" hidden><h3 id="practice-reading" lang="ja"></h3><p id="practice-meaning"></p><p id="practice-hint"></p></div><p><button id="practice-next">Next practice card</button></p></div>
+<div class="actions"><button id="random">Random practice</button><button id="mastered">Mastered words</button><button id="mistakes">Recent mistakes</button></div>
+<p id="practice-status" role="status"></p><div id="practice-card" hidden><h2 class="word" id="practice-word" lang="ja"></h2><p id="practice-ref"></p><button id="practice-reveal">Show practice answer</button><div id="practice-answer" hidden><h3 id="practice-reading" lang="ja"></h3><p id="practice-meaning"></p><p id="practice-hint"></p><div id="mistake-actions" class="actions" hidden><button id="tricky">Still tricky</button><button id="got-it">Got it</button></div></div><p><button id="practice-next">Next practice card</button></p></div>
 </details>
 <details><summary>Words and due dates</summary><ul id="dates"></ul></details>
 <details id="manage"><summary>Add or edit a word</summary>
@@ -66,10 +66,10 @@ function schedule(row,rating,now){
  const delay={again:60000,hard:2*day,ok:7*day,good:(good_streak===1?14:30)*day}[rating];
  return {interval_days:rating==="again"?0:delay/day,due_at:new Date(good_streak===3?now:now+delay).toISOString(),good_streak,mastered_at:good_streak===3?new Date(now).toISOString():null};
 }
-async function request(path,{key,token,method="GET",body}={}){
+async function request(path,{key,token,method="GET",body,prefer="return=representation"}={}){
  const headers={apikey:key};
  if(token)headers.Authorization="Bearer "+token;
- if(body){headers["Content-Type"]="application/json";headers.Prefer="return=representation";}
+ if(body){headers["Content-Type"]="application/json";headers.Prefer=prefer;}
  const response=await fetch(base+path,{method,headers,body:body?JSON.stringify(body):undefined,cache:"no-store",redirect:"error"});
  if(!response.ok)throw Error(response.status===401?"Sign-in was rejected or expired. Check your credentials or sign in again.":"Supabase returned HTTP "+response.status+".");
  return response.json();
@@ -346,22 +346,66 @@ byId("batch-add").onclick=()=>{
  },error=>batchStatus(error.message+" Preview again before retrying."));
 };
 let practiceMode, previousPractice;
+let recentMistakes=new Map();
+let shownMistake;
 function practiceNext(){
  const retired=new Set(progress.filter(row=>row.mastered_at).map(row=>row.card_id));
- const eligible=cards.filter(card=>practiceMode==="random"||retired.has(card.card_id));
+ const eligible=cards.filter(card=>practiceMode==="random"||(practiceMode==="mistakes"?recentMistakes.has(card.card_id):retired.has(card.card_id)));
  const others=eligible.filter(card=>card.card_id!==previousPractice);
  const pool=others.length?others:eligible;
  const card=pool[Math.floor(Math.random()*pool.length)];
+ shownMistake=practiceMode==="mistakes"&&card?{id:card.card_id,review:recentMistakes.get(card.card_id)}:null;
+ byId("mistake-actions").hidden=!shownMistake;
  byId("practice-card").hidden=!card;
- byId("practice-status").textContent=card?(practiceMode==="random"?"Random practice":"Mastered words"):"No mastered cards yet.";
+ byId("practice-status").textContent=card?({random:"Random practice",mastered:"Mastered words",mistakes:"Recent mistakes"}[practiceMode]):({random:"No cards yet.",mastered:"No mastered cards yet.",mistakes:"No recent mistakes waiting for practice."}[practiceMode]);
  if(!card)return;
  previousPractice=card.card_id;
  for(const [id,value] of Object.entries({word:card.word,ref:card.exercise_reference,reading:card.reading,meaning:card.meaning,hint:card.kanji_hint}))byId("practice-"+id).textContent=value;
  byId("practice-answer").hidden=true;
  byId("practice-reveal").hidden=false;
 }
-for(const mode of ["random","mastered"])byId(mode).onclick=()=>{practiceMode=mode;previousPractice=undefined;practiceNext();};
-byId("practice-next").onclick=practiceNext;
+for(const mode of ["random","mastered"])byId(mode).onclick=()=>{if(busy)return;practiceMode=mode;previousPractice=undefined;practiceNext();};
+function openMistakes(history,dismissals){
+ const latest=new Map();
+ const dismissed=new Map(dismissals.map(row=>[row.card_id,row.dismissed_review_id]));
+ for(const row of history)if(!latest.has(row.card_id))latest.set(row.card_id,row);
+ return new Map([...latest].filter(([id,row])=>row.rating==="again"&&dismissed.get(id)!==row.review_id).map(([id,row])=>[id,row.review_id]));
+}
+byId("mistakes").onclick=()=>run(async()=>{
+ byId("practice-status").textContent="Loading recent mistakes…";
+ const since=new Date(Date.now()-7*day).toISOString();
+ const rows=[];
+ const pageSize=200;
+ for(let offset=0;;offset+=pageSize){
+  const query=new URLSearchParams({select:"card_id,rating,review_id",reviewed_at:"gte."+since,order:"reviewed_at.desc,review_id.desc",limit:String(pageSize),offset:String(offset)});
+  const page=await request("/rest/v1/review_history?"+query,connection);
+  rows.push(...page);
+  if(page.length<pageSize)break;
+ }
+ const dismissals=[];
+ const candidateIds=[...openMistakes(rows,[]).keys()];
+ for(let offset=0;offset<candidateIds.length;offset+=100){
+  const ids=candidateIds.slice(offset,offset+100).join(",");
+  const query=new URLSearchParams({select:"card_id,dismissed_review_id",card_id:"in.("+ids+")"});
+  dismissals.push(...await request("/rest/v1/practice_dismissals?"+query,connection));
+ }
+ recentMistakes=openMistakes(rows,dismissals);
+ practiceMode="mistakes";previousPractice=undefined;practiceNext();
+},error=>{byId("practice-status").textContent=error.message;});
+byId("practice-next").onclick=()=>{if(!busy)practiceNext();};
+byId("tricky").onclick=()=>{if(!busy&&shownMistake)practiceNext();};
+byId("got-it").onclick=()=>{
+ if(!shownMistake||busy)return;
+ const {id,review}=shownMistake;
+ run(async()=>{
+  await request("/rest/v1/practice_dismissals?on_conflict=user_id,card_id",{
+   ...connection,method:"POST",prefer:"resolution=merge-duplicates,return=representation",
+   body:{card_id:id,dismissed_review_id:review}
+  });
+  recentMistakes.delete(id);
+  practiceNext();
+ },error=>{byId("practice-status").textContent=error.message;});
+};
 byId("practice-reveal").onclick=()=>{byId("practice-answer").hidden=false;byId("practice-reveal").hidden=true;};
 byId("logout").onclick=()=>{
  byId("practice").open=false;byId("practice-card").hidden=true;byId("practice-status").textContent="";
