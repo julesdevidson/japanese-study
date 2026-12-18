@@ -1,29 +1,49 @@
 <!doctype html>
 <html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Kumon Review</title>
-<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input,select,textarea{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}</style>
-<main><header><h1>Kumon Review</h1><p>Review your vocabulary across devices</p></header>
+<style>body{margin:0;background:#eff5f1;color:#17392f;font:17px/1.5 system-ui,sans-serif}main{max-width:650px;margin:auto;padding:25px 18px}header{border-bottom:1px solid #c7d7cf;margin-bottom:20px}form,section{background:white;border:1px solid #c7d7cf;padding:20px;border-radius:12px;margin-bottom:15px}label,input{display:block}input,select,textarea{box-sizing:border-box;width:100%;padding:9px;margin:4px 0 12px;font:inherit}button{background:#176052;color:white;border:0;border-radius:7px;padding:9px 14px;font:inherit;cursor:pointer}button:disabled{opacity:.55}button:focus-visible{outline:3px solid #b46b20;outline-offset:3px}h1{margin-bottom:0}.word{font-size:clamp(36px,9vw,54px);margin:.2em 0}.actions{display:flex;flex-wrap:wrap;gap:8px}#notice{overflow-wrap:anywhere}details{margin-top:12px}[hidden]{display:none!important}main{max-width:940px}header{margin-bottom:14px}h1{font-size:36px;letter-spacing:-1px}.toolbar{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;margin-bottom:16px}.toolbar button,#back-home{background:transparent;color:#176052;border-color:#c7d7cf;font-size:14px}.home-grid{display:grid;grid-template-columns:1fr 1fr;gap:15px}.home-grid section{margin:0;border-radius:18px}.review-home{grid-row:span 2;background:#176052;color:white;display:flex;flex-direction:column;justify-content:space-between}.review-home button{background:white;color:#176052}.big{font-size:50px;font-weight:700;line-height:1.2}.tile-buttons{display:grid;grid-template-columns:1fr 1fr;gap:8px}.tile-buttons button{background:#edf5f0;color:#176052;border-color:#c7d7cf;text-align:left;min-height:48px}.word{font-size:clamp(38px,9vw,64px)}#quiz,#practice-card{text-align:center}.actions{justify-content:center}#answer,#practice-answer{border-top:1px solid #c7d7cf;padding-top:16px;margin-top:16px}#back-row{margin-bottom:14px}h2{margin-top:0}#manage form,#batch-panel form{border:0;padding:0;margin:0}#dates li{padding:7px;border-bottom:1px solid #dce5df}@media(max-width:650px){main{padding:16px 12px}.home-grid{grid-template-columns:1fr;gap:10px}.review-home{grid-row:auto}.review-home button{width:100%}.toolbar{justify-content:flex-start}.toolbar button{font-size:12px;padding:7px}.big{font-size:40px}section{padding:16px}}.library-head{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.library-head h2{margin:0}.library-head .actions{justify-content:flex-end}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.library-group{margin:20px 0}.library-group h3{font-size:17px;border-bottom:1px solid #c7d7cf;padding-bottom:8px;display:flex;justify-content:space-between}.library-group h3 span{font-size:13px;font-weight:400;color:#526a62}.library-row{display:grid;grid-template-columns:1fr 1fr 1.3fr auto;align-items:center;width:100%;gap:10px;background:white;color:#17392f;border:0;border-bottom:1px solid #e0e8e3;border-radius:0;text-align:left;padding:14px 8px}.library-row:hover{background:#edf5f0}.library-word{font-size:20px;font-weight:650}.library-reading,.library-meaning{font-size:15px}.library-arrow{color:#176052}.home-grid .tile-buttons{grid-template-columns:1fr}#vocab-count{color:#526a62}@media(max-width:650px){.library-row{grid-template-columns:1fr 1fr auto;gap:4px 12px}.library-meaning{grid-column:1/3;grid-row:2}.library-arrow{grid-row:1/3;grid-column:3}.library-word{font-size:21px}.library-head h2{font-size:20px}}.library-row{grid-template-columns:minmax(105px,.85fr) minmax(110px,1fr) minmax(120px,1fr) minmax(145px,1.25fr) auto}.library-reference{display:block;font-size:12px;color:#526a62;overflow-wrap:anywhere}.library-headings{font-size:12px;color:#526a62;font-weight:600;background:#f5f8f6;padding:6px 8px;cursor:default}.library-headings:hover{background:#f5f8f6}@media(max-width:650px){.library-headings{display:none}.library-row{grid-template-columns:minmax(72px,.7fr) minmax(95px,1fr) minmax(90px,1fr) auto;gap:5px 7px}.library-reference{grid-column:1;grid-row:1/3;align-self:center}.library-word{grid-column:2;grid-row:1}.library-reading{grid-column:3;grid-row:1}.library-meaning{grid-column:2/4;grid-row:2}.library-arrow{grid-column:4;grid-row:1/3}.library-word{font-size:18px}.library-reading{font-size:14px}}
+:root{--paper:#f8f5ed;--ink:#233c38;--teal:#245f53;--red:#b74d3d;--line:#dfdbcf}
+body{background:var(--paper);color:var(--ink);font-family:"Segoe UI",system-ui,sans-serif}main{max-width:1040px;padding-top:32px}
+header{padding-bottom:18px;border-color:var(--line)}.brand{display:flex;align-items:center;gap:14px}.brand-mark{display:grid;place-items:center;background:#b74d3d;color:#fff7ec;width:50px;height:54px;border-radius:7px;font-family:"Yu Mincho",serif;font-size:32px;transform:rotate(-3deg);box-shadow:2px 3px 0 #d9b2a6}.brand h1{font-family:Georgia,serif;font-size:clamp(28px,5vw,40px);font-weight:600;letter-spacing:-1px;line-height:1.15}.brand h1 em{font-weight:400;color:#b74d3d}.brand p{font-size:13px;color:#65716a;margin:3px 0 0}
+.toolbar{gap:10px}.toolbar button,#back-home{color:var(--teal);border-color:#d8d7cb;background:#fffaf1;border-radius:8px}
+.home-grid{grid-template-columns:1.15fr 1fr;gap:18px}.home-grid section{padding:25px;border-color:var(--line);border-radius:14px;box-shadow:0 3px 10px #3d403409}
+.home-grid h2{font-weight:650;margin:12px 0 10px;font-size:21px}.home-grid .review-home{background:linear-gradient(145deg,#214d43,#306b5b);color:#fffaf1;border-color:#285d51;min-height:310px;position:relative;overflow:hidden}
+.review-home::after{content:"学";position:absolute;font-family:"Yu Mincho",serif;font-size:220px;right:-12px;bottom:8px;color:#ffffff0d;pointer-events:none;line-height:1}.review-home>div,.review-home>button{position:relative;z-index:1}
+.section-icon{width:42px;height:42px;display:grid;place-items:center;font:24px "Yu Mincho",serif;border-radius:9px;background:#efe8d7;color:#835c37}.review-home .section-icon{background:#ffffff18;color:#fffaf1}.library-home .section-icon{background:#e4eee6;color:var(--teal)}
+.review-home .big{font-family:Georgia,serif;font-size:62px;letter-spacing:-2px;line-height:1;margin:18px 0 6px}.review-home #counts{color:#e4eee5;font-size:15px}
+.review-home button{font-weight:700;background:#fff9ef;color:#214d43;border-color:#fff9ef;padding:13px 20px;align-self:flex-start}
+.tile-buttons button{background:#f4f5ed;color:var(--teal);border:1px solid #d9dfd1;font-weight:600;min-height:48px}.tile-buttons button:hover{background:#e2ebdf}
+section,form{border-color:var(--line);border-radius:14px;box-shadow:0 2px 8px #3e432b09}button{background:var(--teal);border-color:var(--teal);border-radius:9px;font-weight:600}button:hover:not(:disabled){filter:brightness(.95)}
+#quiz,#practice{max-width:750px;margin:auto;background:#fffdf8;padding:30px 28px}#quiz .word,#practice .word{font-family:"Yu Mincho","Hiragino Mincho ProN",Meiryo,serif;font-weight:600;font-size:clamp(46px,9vw,78px);margin:24px 0 12px;letter-spacing:.025em}
+.review-meta{display:flex;justify-content:space-between;gap:12px;font-size:13px;color:#68746c;text-align:left}.progress-track{height:5px;background:#e6e8dd;border-radius:3px;overflow:hidden;margin:10px 0 16px}.progress-track>div{height:100%;background:var(--teal);transition:width .25s}
+#answer,#practice-answer{border-color:var(--line);animation:reveal .2s ease}#reading,#practice-reading{font-size:28px}#meaning,#practice-meaning{font-size:19px}#hint,#practice-hint{color:#65716a;font-size:14px}
+[data-rating="again"]{background:#b74d3d;border-color:#b74d3d}[data-rating="hard"]{background:#96713d;border-color:#96713d}[data-rating="ok"]{background:#55786d;border-color:#55786d}[data-rating="good"]{background:var(--teal);border-color:var(--teal)}
+#tricky{background:#fff7e9;color:#835b34;border-color:#ddcba7}#got-it{background:var(--teal)}
+#vocab-panel{background:#fffdf8}.library-group h3{color:var(--teal);border-color:var(--line)}.library-row{background:transparent;border-color:#ebe6dc}.library-row:hover{background:#f1f0e7}.library-headings{background:#f0eee5}.library-word{font-weight:650}
+input,select,textarea{border-color:#d9d5c8;background:#fffefa;color:var(--ink)}input:focus,select:focus,textarea:focus{outline:2px solid #9eb9ab;outline-offset:1px}
+@keyframes reveal{from{opacity:0;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+@media(max-width:650px){main{padding:18px 12px 35px}.brand-mark{width:42px;height:45px;font-size:27px}.home-grid{grid-template-columns:1fr;gap:12px}.home-grid section{padding:17px}.home-grid .review-home{min-height:0}.review-home .big{font-size:43px;margin:9px 0}.review-home button{align-self:stretch}.home-grid h2{margin:6px 0;font-size:19px}.section-icon{width:31px;height:31px;font-size:20px}.home-grid .study-home,.home-grid .library-home{display:grid;grid-template-columns:32px 1fr;gap:8px;align-items:center}.home-grid .tile-buttons{grid-column:1/3}.home-grid .review-home .section-icon{display:none}#quiz,#practice{padding:21px 15px}.review-meta{font-size:12px}}
+.brand{appearance:none;border:0;background:transparent;color:var(--ink);text-align:left;padding:0;min-height:0;border-radius:9px;cursor:pointer}.brand:hover:not(:disabled){filter:none}.brand:focus-visible{outline:3px solid #b46b20;outline-offset:5px}.toolbar{margin:24px 0 0;padding-top:16px;border-top:1px solid var(--line);justify-content:center}.review-home #start-review{margin:5px 0 14px}.review-home .big{margin-top:10px}.review-home{justify-content:flex-start}</style>
+<main><header><button type="button" class="brand" id="brand-home" aria-label="Kumon Review — return to overview"><span class="brand-mark" lang="ja">学</span><div><h1>Kumon <em>Review</em></h1><p>Japanese vocabulary</p></div></button></header>
 <form id="login" autocomplete="off">
 <label>Quiz email<input name="email" type="email" required></label>
 <label>Quiz password<input name="password" type="password" required></label>
 <button>Sign in</button></form>
 <p id="notice" role="status"></p>
 <div id="workspace" hidden>
-<p id="counts"></p>
-<section id="quiz" hidden><div id="reference"></div><h2 id="word" class="word" lang="ja"></h2>
+<div id="home" class="home-grid"><section class="review-home"><div><div class="section-icon" lang="ja">日</div><h2>Scheduled reviews</h2><button id="start-review">Start reviewing</button><div class="big" id="due-big"></div><p id="counts"></p></div></section><section class="study-home"><div class="section-icon" lang="ja">復</div><h2>Extra Study</h2><div class="tile-buttons"><button id="mistakes">Recent mistakes</button><div hidden><button id="random">Random practice</button><button id="mastered">Mastered words</button></div></div></section><section class="library-home"><div class="section-icon" lang="ja">語</div><h2>Vocabulary Library</h2><div class="tile-buttons"><button id="open-vocab">Open vocabulary library</button></div></section></div><div id="back-row" hidden><button id="back-home">← Back to overview</button></div>
+<section id="quiz" hidden><div class="review-meta"><span id="session-progress"></span><span id="reference"></span></div><div class="progress-track"><div id="session-bar"></div></div><h2 id="word" class="word" lang="ja"></h2>
 <p>Recall the hiragana and English meaning.</p><button id="show">Show answer</button>
 <div id="answer" hidden><h2 id="reading" lang="ja"></h2><p id="meaning"></p><p id="hint"></p>
 <div class="actions"><button data-rating="again">Again</button><button data-rating="hard">Hard</button><button data-rating="ok">OK</button><button data-rating="good">Good</button></div>
 <p>Again · 1 minute<br>Hard · 2 days<br>OK · 7 days<br>Good · 14 days, then 30 days. Three consecutive Goods retire the card.</p></div></section>
 <section id="done" hidden><h2>No cards due</h2><p id="next"></p></section>
-<div class="actions"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div>
-<details id="practice"><summary>Extra Study</summary>
-<p>Practice leaves review dates and ratings as they are.</p>
-<div class="actions"><button id="random">Random practice</button><button id="mastered">Mastered words</button><button id="mistakes">Recent mistakes</button></div>
+
+<section id="practice" hidden><h2>Extra Study</h2><p>Practice keeps your scheduled review dates.</p>
 <p id="practice-status" role="status"></p><div id="practice-card" hidden><h2 class="word" id="practice-word" lang="ja"></h2><p id="practice-ref"></p><button id="practice-reveal">Show practice answer</button><div id="practice-answer" hidden><h3 id="practice-reading" lang="ja"></h3><p id="practice-meaning"></p><p id="practice-hint"></p><div id="mistake-actions" class="actions" hidden><button id="tricky">Still tricky</button><button id="got-it">Got it</button></div></div><p><button id="practice-next">Next practice card</button></p></div>
-</details>
-<details><summary>Words and due dates</summary><ul id="dates"></ul></details>
-<details id="manage"><summary>Add or edit a word</summary>
+</section>
+<section id="vocab-panel" hidden><div class="library-head"><h2>Vocabulary Library</h2><div class="actions"><button id="open-add">+ Add</button><button id="open-batch">Paste</button></div></div><label for="vocab-search" class="visually-hidden">Search vocabulary</label><input id="vocab-search" type="search" placeholder="Search words, readings or meanings…"><label for="vocab-section">Kumon section</label><select id="vocab-section"><option value="">All sections</option></select><p id="vocab-count" role="status"></p><div id="library-list"></div><ul id="dates" hidden></ul><button id="open-edit" hidden>Edit card</button></section>
+<section id="manage" hidden><h2 id="manage-heading">Add or edit a word</h2><p id="edit-status" class="muted"></p>
 <form id="card-form">
 <label>Choose a card<select id="card-picker"><option value="">Add a new word</option></select></label>
 <label>Word or expression<input name="word" lang="ja" required></label>
@@ -33,16 +53,16 @@
 <label>Kanji note<input name="kanji_hint"></label>
 <button id="save-card">Add word</button>
 <p id="card-status" role="status"></p>
-</form></details>
-<details><summary>Paste cards</summary>
+</form></section>
+<section id="batch-panel" hidden><h2>Paste cards</h2>
 <form id="batch-form">
 <p>Paste one card per line with tabs between the word, hiragana, English meaning, exercise reference, and optional kanji note. For an existing card, use UPDATE, its current word, the new spelling if any, and any references to add. Separate each field with a tab.</p>
 <label>Cards to add<textarea id="batch-text" rows="6" spellcheck="false" required></textarea></label>
 <div class="actions"><button type="submit" id="batch-preview">Preview cards</button><button type="button" id="batch-add" disabled>Apply batch</button></div>
 <p id="batch-status" role="status"></p>
 <ul id="batch-list"></ul>
-</form></details>
-</div></main>
+</form></section>
+<div class="toolbar"><button id="refresh">Refresh deck</button><button id="backup">Download backup</button><button id="logout">Sign out</button></div></div></main>
 <script>
 "use strict";
 const base="https://loaycmaluzybwrxzohqr.supabase.co";
@@ -59,6 +79,8 @@ const formatter=new Intl.DateTimeFormat("en-GB",{timeZone:"Asia/Tokyo",dateStyle
 const day=86400000;
 let connection,cards=[],progress=[],current,timer;
 let busy=false;
+let view="home";
+let sessionStart=0,sessionCompleted=0;
 const notice=text=>{byId("notice").textContent=text;};
 const time=value=>formatter.format(new Date(value))+" JST";
 function schedule(row,rating,now){
@@ -85,7 +107,7 @@ async function fetchDeck(){
 }
 async function load(){
  const latest=await fetchDeck();
- cards=latest.cards;progress=latest.progress;render();updatePicker();
+ cards=latest.cards;progress=latest.progress;render();updatePicker();if(view==="vocab")renderLibrary();
 }
 function render(){
  clearTimeout(timer);
@@ -93,9 +115,11 @@ function render(){
  const active=progress.filter(row=>!row.mastered_at).sort((a,b)=>Date.parse(a.due_at)-Date.parse(b.due_at)||a.card_id-b.card_id);
  const due=active.filter(row=>Date.parse(row.due_at)<=now);
  current=due[0];
- byId("counts").textContent=due.length+" due · "+cards.length+" cards · "+(progress.length-active.length)+" retired";
- byId("done").hidden=!!current;
- byId("quiz").hidden=!current;
+ byId("due-big").textContent=due.length+" due";byId("counts").textContent=cards.length+" words · "+(progress.length-active.length)+" retired";byId("start-review").textContent=due.length?"Start reviewing":"View review status";
+ byId("session-progress").textContent=sessionCompleted+" reviewed · "+due.length+" due";
+ byId("session-bar").style.width=(sessionStart?Math.min(100,sessionCompleted/sessionStart*100):0)+"%";
+ byId("done").hidden=view!=="review"||!!current;
+ byId("quiz").hidden=view!=="review"||!current;
  byId("answer").hidden=true;
  byId("show").hidden=false;
  if(current){
@@ -161,7 +185,7 @@ buttons.forEach(button=>button.onclick=()=>{
   });
   if(saved===null){await load();notice("This card changed elsewhere. The latest schedule is loaded.");return;}
   if(saved.card_id!==review.card_id||!saved.due_at)throw Error("Save could not be confirmed. Refresh the deck before trying again.");
-  Object.assign(review,saved);render();
+  Object.assign(review,saved);sessionCompleted++;render();
   notice("Review saved. "+(review.mastered_at?"Card retired.":"Next review "+time(review.due_at)+"."));
  });
 });
@@ -191,6 +215,9 @@ function populateCard(){
  editingCard=cards.find(card=>String(card.card_id)===cardPicker.value);
  for(const field of cardFields)cardForm.elements[field].value=editingCard?.[field]??"";
  byId("save-card").textContent=editingCard?"Save changes":"Add word";
+ byId("manage-heading").textContent=editingCard?"Edit "+editingCard.word:"Add word";
+ const row=editingCard&&progress.find(item=>item.card_id===editingCard.card_id);
+ byId("edit-status").textContent=row?(row.mastered_at?"Mastered":"Next review: "+time(row.due_at)):"";
 }
 cardPicker.onchange=()=>{populateCard();cardStatus("");};
 cardForm.onsubmit=event=>{
@@ -364,7 +391,7 @@ function practiceNext(){
  byId("practice-answer").hidden=true;
  byId("practice-reveal").hidden=false;
 }
-for(const mode of ["random","mastered"])byId(mode).onclick=()=>{if(busy)return;practiceMode=mode;previousPractice=undefined;practiceNext();};
+for(const mode of ["random","mastered"])byId(mode).onclick=()=>{if(busy)return;setView("practice");practiceMode=mode;previousPractice=undefined;practiceNext();};
 function openMistakes(history,dismissals){
  const latest=new Map();
  const dismissed=new Map(dismissals.map(row=>[row.card_id,row.dismissed_review_id]));
@@ -372,7 +399,7 @@ function openMistakes(history,dismissals){
  return new Map([...latest].filter(([id,row])=>row.rating==="again"&&dismissed.get(id)!==row.review_id).map(([id,row])=>[id,row.review_id]));
 }
 byId("mistakes").onclick=()=>run(async()=>{
- byId("practice-status").textContent="Loading recent mistakes…";
+ setView("practice");byId("practice-card").hidden=true;byId("practice-status").textContent="Loading recent mistakes…";
  const since=new Date(Date.now()-7*day).toISOString();
  const rows=[];
  const pageSize=200;
@@ -408,8 +435,64 @@ byId("got-it").onclick=()=>{
 };
 byId("practice-reveal").onclick=()=>{byId("practice-answer").hidden=false;byId("practice-reveal").hidden=true;};
 byId("logout").onclick=()=>{
- byId("practice").open=false;byId("practice-card").hidden=true;byId("practice-status").textContent="";
+ setView("home");byId("practice-card").hidden=true;byId("practice-status").textContent="";
  clearTimeout(timer);connection=undefined;cards=[];progress=[];current=undefined;
  byId("dates").replaceChildren();updatePicker();populateCard();cardStatus("");batchText.value="";clearBatch();byId("workspace").hidden=true;login.hidden=false;notice("Signed out.");
 };
+function setView(next){view=next;byId("home").hidden=next!=="home";byId("back-row").hidden=next==="home";byId("back-home").textContent=(next==="manage"||next==="batch")?"← Back to vocabulary library":"← Back to overview";for(const [id,mode] of [["practice","practice"],["manage","manage"],["batch-panel","batch"],["vocab-panel","vocab"]])byId(id).hidden=next!==mode;byId("quiz").hidden=next!=="review"||!current;byId("done").hidden=next!=="review"||!!current;}
+byId("brand-home").onclick=()=>{if(!busy&&!byId("workspace").hidden)setView("home");};
+byId("back-home").onclick=()=>{if(!busy){if(view==="manage"||view==="batch"){setView("vocab");renderLibrary();}else setView("home");}};
+byId("start-review").onclick=()=>{if(!busy){sessionStart=progress.filter(row=>!row.mastered_at&&Date.parse(row.due_at)<=Date.now()).length;sessionCompleted=0;setView("review");render();}};
+byId("open-add").onclick=()=>{if(!busy){setView("manage");cardPicker.value="";populateCard();}};
+byId("open-edit").onclick=()=>{if(!busy){setView("manage");if(cards.length)cardPicker.value=String(cards[0].card_id);populateCard();}};
+byId("open-batch").onclick=()=>{if(!busy)setView("batch");};
+function sectionsOf(card){
+ const result=new Set();
+ for(const match of (card.exercise_reference||"").matchAll(/\b([A-Z])\s*(\d{1,3})[ab]?\b/gi)){
+  const number=Number(match[2]);
+  if(number<1)continue;
+  const low=Math.floor((number-1)/100)*100+1;
+  result.add(match[1].toUpperCase()+low+"–"+(low+99));
+ }
+ return result.size?[...result].sort():["General vocabulary"];
+}
+function compactReference(value){return (value||"—").replace(/\s*[,;(]?\s*(first|second|third|fourth) example\)?/gi,(_,ordinal)=>" Ex. "+({first:1,second:2,third:3,fourth:4}[ordinal.toLowerCase()]));}
+function renderLibrary(){
+ const section=byId("vocab-section");
+ const selected=section.value;
+ const options=[...new Set(cards.flatMap(sectionsOf))].sort();
+ section.replaceChildren(new Option("All sections",""),...options.map(value=>new Option(value,value)));
+ section.value=options.includes(selected)?selected:"";
+ const query=byId("vocab-search").value.trim().toLowerCase();
+ const matches=cards.filter(card=>(!section.value||sectionsOf(card).includes(section.value))&&[card.word,card.reading,card.meaning,card.exercise_reference].some(value=>value.toLowerCase().includes(query)));
+ byId("vocab-count").textContent=matches.length+" words";
+ const groups=new Map();
+ for(const card of matches){
+  const key=section.value||sectionsOf(card)[0];
+  if(!groups.has(key))groups.set(key,[]);
+  groups.get(key).push(card);
+ }
+ const nodes=[];
+ for(const [key,items] of [...groups].sort(([a],[b])=>a.localeCompare(b))){
+  const group=document.createElement("div");group.className="library-group";
+  const header=document.createElement("h3");header.textContent=key;
+  const count=document.createElement("span");count.textContent=items.length+" words";header.append(count);group.append(header);
+  const firstRef=card=>{const match=(card.exercise_reference||"").match(/\b([A-Z])\s*(\d+)[ab]?/i);return match?match[1].toUpperCase()+match[2].padStart(4,"0"):"ZZZZZ";};
+  items.sort((a,b)=>firstRef(a).localeCompare(firstRef(b))||a.card_id-b.card_id);
+  const headings=document.createElement("div");headings.className="library-row library-headings";for(const title of ["Reference","Word","Hiragana","English",""]){const span=document.createElement("span");span.textContent=title;headings.append(span);}group.append(headings);
+  for(const card of items){
+   const row=document.createElement("button");row.type="button";row.className="library-row";
+   for(const [name,value] of [["reference",compactReference(card.exercise_reference)],["word",card.word],["reading",card.reading],["meaning",card.meaning],["arrow","›"]]){
+    const span=document.createElement("span");span.className="library-"+name;span.textContent=value;row.append(span);
+   }
+   row.onclick=()=>{if(!busy){setView("manage");cardPicker.value=String(card.card_id);populateCard();cardStatus("");}};
+   group.append(row);
+  }
+  nodes.push(group);
+ }
+ byId("library-list").replaceChildren(...nodes);
+}
+byId("vocab-search").oninput=renderLibrary;
+byId("vocab-section").onchange=renderLibrary;
+byId("open-vocab").onclick=()=>{if(!busy){setView("vocab");renderLibrary();}};
 </script>
